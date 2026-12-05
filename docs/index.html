@@ -89,7 +89,13 @@
   }
   .previews a.day { background: #f2f2f7; }
   .previews img { max-width: 88%; max-height: 82%; }
-  .previews figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .previews figcaption, figure.sheet figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  /* Tall (1600 × 2620), so it is shown narrower than the card. */
+  figure.sheet { margin: 0 auto 24px; max-width: 560px; text-align: center; }
+  figure.sheet img {
+    display: block; width: 100%; aspect-ratio: 1600 / 2620;
+    border-radius: 16px; border: 1px solid var(--line);
+  }
   ul.files { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 6px 16px; }
   ul.files li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
   ul.files li span { display: flex; gap: 6px; }
@@ -131,6 +137,7 @@
   function setTheme(theme) {
     document.documentElement.dataset.theme = theme;
     themeButton.textContent = theme === "light" ? "Dark mode" : "Light mode";
+    showSheets();
   }
   setTheme(document.documentElement.dataset.theme);
   themeButton.addEventListener("click", () => {
@@ -197,11 +204,34 @@
           element("span", {}, copies),
         ]);
       });
+      // The brand sheet, in the page's own theme; the toggle swaps it.
+      const sheet = [];
+      if (held.includes("brand-sheet-dark.png") && held.includes("brand-sheet-light.png")) {
+        const link = element("a", {}, [
+          element("img", { alt: `${logo.title}: brand sheet`, loading: "lazy" }),
+        ]);
+        link.dataset.sheet = at("brand-sheet-");
+        sheet.push(element("figure", { className: "sheet" }, [
+          link,
+          element("figcaption", { textContent: "Brand sheet, in the page's theme" }),
+        ]));
+      }
       root.append(element("section", { className: "logo" }, [
         element("h2", { textContent: logo.title }),
         element("div", { className: "previews" }, previews),
+        ...sheet,
         element("ul", { className: "files" }, files),
       ]));
+    }
+    showSheets();
+  }
+
+  // Points every brand sheet at the picture for the page's theme.
+  function showSheets() {
+    const theme = document.documentElement.dataset.theme;
+    for (const link of document.querySelectorAll("a[data-sheet]")) {
+      link.href = `${link.dataset.sheet}${theme}.png`;
+      link.querySelector("img").src = link.href;
     }
   }
 
