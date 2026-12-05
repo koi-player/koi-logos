@@ -21,9 +21,6 @@ pub const TILE_CORNER: f32 = 0.22;
 const LETTERS: f32 = 0.62;
 const LENS: f32 = 1.0;
 const GAP: f32 = 0.12;
-/// How far before the I the beam's edges start to curve into it, as a part
-/// of the letters' height.
-const JOIN: f32 = 0.12;
 /// Where in the K the beam starts, as a part of its width: inside its open
 /// arms.
 const LAMP_IN_K: f32 = 0.42;
@@ -49,10 +46,10 @@ const PLUS_ARM: f32 = 0.165;
 const PLUS_WIDTH: f32 = 0.08;
 /// How bright the outline of a part not yet built is, of 255.
 const BUILD_GHOST: u8 = 40;
-/// The word under a lockup: its capitals' height and the room between its
-/// letters, as parts of the letters' height; and how strongly it is inked.
+/// The word under a lockup: its capitals' height, as a part of the letters'
+/// height (it is spaced out to run as wide as they do), and how strongly
+/// it is inked.
 const WORD: f32 = 0.2;
-const WORD_SPACING: f32 = 0.42;
 const WORD_INK: f32 = 0.78;
 
 /// Paints the KOI wordmark centred in `rect`, `glyph` on its lens and its
@@ -60,7 +57,7 @@ const WORD_INK: f32 = 0.78;
 /// would be wider than `rect`. It fades with `ui`'s opacity, its glass too.
 pub fn wordmark(ui: &egui::Ui, rect: Rect, ink: Color32, glyph: Glyph) {
     let parts = parts(ui, rect);
-    beam(ui, parts.apex(), parts.screen, parts.k.height() * JOIN);
+    beam(ui, parts.apex(), parts.screen);
     parts.letters(ui, ink, ink);
     lens(ui, parts.lens.center(), parts.lens.width(), Some(glyph));
 }
@@ -94,17 +91,19 @@ pub fn anatomy(ui: &egui::Ui, rect: Rect) -> Anatomy {
     }
 }
 
-/// The logo as a square app icon: the wordmark on the night's tile, as
-/// wide as fits. A picture made of it gets see-through corners outside
+/// The logo as a square app icon: its lockup on the night's tile, as wide
+/// as fits. A picture made of it gets see-through corners outside
 /// [`TILE_CORNER`].
-pub fn tile(ui: &egui::Ui, rect: Rect, glyph: Glyph) {
+pub fn tile(ui: &egui::Ui, rect: Rect, logo: Logo) {
     let s = rect.width();
     ui.painter().rect_filled(rect, s * TILE_CORNER, NIGHT);
-    wordmark(
+    // A logo with a word keeps it on its icon: it is what tells the two
+    // apart at a glance.
+    lockup(
         ui,
         Rect::from_center_size(rect.center(), vec2(s * 0.86, s * 0.7)),
+        logo,
         Color32::WHITE,
-        glyph,
     );
 }
 
@@ -123,7 +122,8 @@ pub fn lockup(ui: &egui::Ui, rect: Rect, logo: Logo, ink: Color32) {
     );
     let parts = parts(ui, mark);
     let h = parts.k.height();
-    let (galley, trailing) = word_galley(ui, word, h, ink);
+    let width = parts.k.union(parts.screen).width();
+    let (galley, trailing) = word_galley(ui, word, h, width, ink);
     let gap = h * 0.36;
     let total = h + gap + galley.size().y;
     let lift = (parts.k.top() - (rect.center().y - total * 0.5)).max(0.0);
@@ -158,7 +158,7 @@ pub fn building(ui: &mut egui::Ui, rect: Rect, glyph: Glyph, progress: f32, with
             Pos2::new(rect.left(), rect.top()),
             Pos2::new(reach, rect.bottom()),
         ));
-        beam(&lit, apex, parts.screen, parts.k.height() * JOIN);
+        beam(&lit, apex, parts.screen);
     }
     let ink = |shown: f32| ghost.lerp_to_gamma(Color32::WHITE, shown);
     parts.letters(ui, ink(k), ink(i));
@@ -272,39 +272,43 @@ fn parts_of(parts: &Parts, dy: f32) -> Parts {
 }
 
 /// A projector's beam from `apex` onto `screen` (the I), its far end
-/// running in under the screen to its middle, and its two far corners
-/// curving in over `curve` (a length) so the beam's edges bend into the
-/// I's rounded ends and the two read as one shape.
-fn beam(ui: &egui::Ui, apex: Pos2, screen: Rect, curve: f32) {
+/// running in under the screen to its middle, its edges running on into
+/// the I's rounded ends so the two read as one shape.
+fn beam(ui: &egui::Ui, apex: Pos2, screen: Rect) {
     const ARC: u32 = 14;
     let (top, bottom) = (screen.top(), screen.bottom());
     let far_x = screen.center().x;
-    // Where the beam's edges reach the screen's face, and the top and the
-    // bottom of the screen's middle — the I's own ends.
-    let face_top = Pos2::new(screen.left(), top);
-    let face_bottom = Pos2::new(screen.left(), bottom);
+    // The top and the bottom of the screen's middle: the I's own ends.
     let end_top = Pos2::new(far_x, top);
     let end_bottom = Pos2::new(far_x, bottom);
     // The outline from the top edge round to the bottom one, apex apart.
-    // Each corner is a curve that leaves the beam's edge `curve` before the
-    // screen, bends through where the edge meets the screen's face, and
-    // arrives at the end of the I's middle running level — along the top
-    // of its rounded end, so the edge flows on into the letter.
-    let corner = |face: Pos2, end: Pos2| -> Vec<Pos2> {
-        let start = face + (apex - face).normalized() * curve;
-        (0..=ARC)
-            .map(|n| {
-                #[allow(clippy::cast_precision_loss, reason = "a few steps")]
-                let t = n as f32 / ARC as f32;
-                let a = start.to_vec2() * (1.0 - t) * (1.0 - t);
-                let b = face.to_vec2() * 2.0 * t * (1.0 - t);
-                let c = end.to_vec2() * t * t;
-                (a + b + c).to_pos2()
-            })
-            .collect()
+    // The I's ends are round, as wide as the letter. Each edge of the beam
+    // runs straight from the lamp until it touches the round end, then
+    // follows it to the end of the I's middle: the edge flows on into the
+    // letter with no corner. An edge aimed at the screen's square corner
+    // instead left a sliver of beam showing outside the round end.
+    let r = screen.width() * 0.5;
+    // The round end drawn a little inside the letter's: its ends are a
+    // touch squarer than a half circle, and its ink box is rounded out to
+    // whole pixels, so a beam drawn to the very tip shows past it.
+    let inset = screen.width() * TIP_INSET;
+    // `down` is which way the round end's centre lies from its tip.
+    let corner = |end: Pos2, down: f32| -> Vec<Pos2> {
+        let end = end + vec2(0.0, down * inset);
+        let centre = Pos2::new(far_x, end.y + down * r);
+        let touch = touching(apex, centre, r, down);
+        let from = (touch - centre).angle();
+        let to = (end - centre).angle();
+        let mut points = vec![touch];
+        points.extend((1..=ARC).map(|n| {
+            #[allow(clippy::cast_precision_loss, reason = "a few steps")]
+            let t = n as f32 / ARC as f32;
+            centre + Vec2::angled(from + (to - from) * t) * r
+        }));
+        points
     };
-    let mut outline = corner(face_top, end_top);
-    outline.extend(corner(face_bottom, end_bottom).into_iter().rev());
+    let mut outline = corner(end_top, 1.0);
+    outline.extend(corner(end_bottom, -1.0).into_iter().rev());
 
     // A fan from the apex, each point coloured by how far down the beam it
     // is and how far from the lamp.
@@ -340,6 +344,25 @@ fn beam(ui: &egui::Ui, apex: Pos2, screen: Rect, curve: f32) {
         );
     }
     ui.painter().add(Shape::mesh(mesh));
+}
+
+/// How far inside the I's ends the beam stops, as a part of the I's width.
+const TIP_INSET: f32 = 0.04;
+
+/// Where a line from `from` touches the circle round `centre`, `r` across
+/// half: on its top side if `down` is positive (the centre lies below the
+/// end it rounds), else on its bottom side.
+fn touching(from: Pos2, centre: Pos2, r: f32, down: f32) -> Pos2 {
+    let away = from - centre;
+    let turn = (r / away.length().max(r)).acos();
+    let a = away.angle();
+    let [one, other] = [a + turn, a - turn].map(|a| centre + Vec2::angled(a) * r);
+    // Screen y grows downwards: the top side has the smaller y.
+    if (one.y < other.y) == (down > 0.0) {
+        one
+    } else {
+        other
+    }
 }
 
 /// Adds to `mesh` a band `width` wide along the edge from one point (with
@@ -462,22 +485,39 @@ fn ink(ui: &egui::Ui, ch: char, size: f32) -> (Arc<egui::Galley>, Rect) {
 
 /// The word under a lockup, its capitals `WORD` of the letters' height `h`,
 /// and the room after its last letter, which centring leaves out.
-fn word_galley(ui: &egui::Ui, word: &str, h: f32, ink: Color32) -> (Arc<egui::Galley>, f32) {
+fn word_galley(
+    ui: &egui::Ui,
+    word: &str,
+    h: f32,
+    width: f32,
+    ink: Color32,
+) -> (Arc<egui::Galley>, f32) {
     // Inter's capitals are about 0.73 of its size.
     let size = h * WORD / 0.73;
-    let spacing = size * WORD_SPACING;
-    let mut job = LayoutJob::default();
-    job.append(
-        word,
-        0.0,
-        TextFormat {
-            font_id: FontId::new(size, FontFamily::Name(fonts::LABEL.into())),
-            color: ink.gamma_multiply(WORD_INK),
-            extra_letter_spacing: spacing,
-            ..TextFormat::default()
-        },
-    );
-    (ui.painter().layout_job(job), spacing)
+    let laid_out = |spacing: f32| {
+        let mut job = LayoutJob::default();
+        job.append(
+            word,
+            0.0,
+            TextFormat {
+                font_id: FontId::new(size, FontFamily::Name(fonts::LABEL.into())),
+                color: ink.gamma_multiply(WORD_INK),
+                extra_letter_spacing: spacing,
+                ..TextFormat::default()
+            },
+        );
+        ui.painter().layout_job(job)
+    };
+    // Spaced out to run exactly as wide as `width`: the room between its
+    // letters is what is left over. Whatever spacing the galley adds past
+    // its last letter is measured, not assumed, and left out of centring.
+    #[allow(clippy::cast_precision_loss, reason = "a short word")]
+    let gaps = word.chars().count().saturating_sub(1).max(1) as f32;
+    let tight = laid_out(0.0).size().x;
+    let spacing = ((width - tight) / gaps).max(0.0);
+    let galley = laid_out(spacing);
+    let trailing = (galley.size().x - tight - gaps * spacing).max(0.0);
+    (galley, trailing)
 }
 
 #[allow(

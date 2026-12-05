@@ -15,3 +15,6 @@ pub const BEAM: [Color32; 3] = [
 pub const LAMP: Color32 = Color32::from_rgb(255, 236, 214);
 /// The page a logo sits on in light mode: Koi's own light page.
 pub const DAY: Color32 = Color32::from_rgb(242, 242, 247);
+/// The letters on the day: a deep indigo, the beam's own end in the dark,
+/// so they belong with it rather than standing apart in flat black.
+pub const DUSK: Color32 = Color32::from_rgb(36, 31, 74);

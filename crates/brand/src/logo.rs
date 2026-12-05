@@ -16,6 +16,8 @@ pub enum Glyph {
 pub struct Logo {
     /// Its package's name, and the name its pictures are made by.
     pub name: &'static str,
+    /// What people call it.
+    pub title: &'static str,
     /// What is on the lens.
     pub glyph: Glyph,
     /// The word under the mark in a lockup, if any.
@@ -28,6 +30,7 @@ pub struct Logo {
 /// Koi, the app.
 pub const KOI: Logo = Logo {
     name: "koi",
+    title: "Koi",
     glyph: Glyph::Play,
     word: None,
     catalog: false,
@@ -36,6 +39,7 @@ pub const KOI: Logo = Logo {
 /// Koi Enhanced, the server plugin that adds what Jellyfin doesn't offer.
 pub const KOI_ENHANCED: Logo = Logo {
     name: "koi-enhanced",
+    title: "Koi Enhanced",
     glyph: Glyph::Plus,
     word: Some("ENHANCED"),
     catalog: true,

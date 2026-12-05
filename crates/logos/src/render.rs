@@ -7,7 +7,7 @@ use std::path::Path;
 use egui::{Color32, FontDefinitions, FontFamily, Mesh, Pos2, Rect, Vec2, vec2};
 use egui_kittest::Harness;
 use image::RgbaImage;
-use koi_brand::colour::{BEAM, DAY, NIGHT};
+use koi_brand::colour::{BEAM, DAY, DUSK, NIGHT};
 use koi_brand::{Logo, fonts, lockup, tile, wordmark};
 use koi_glass::offscreen::GlowRenderer;
 
@@ -40,7 +40,7 @@ pub(crate) fn package(logo: Logo, folder: &Path) -> Result<usize, String> {
 
     // The app icon: the tile, its corners see-through, and every size.
     let mut icon = draw(Vec2::splat(ICON), Color32::TRANSPARENT, move |ui, rect| {
-        tile(ui, rect, logo.glyph);
+        tile(ui, rect, logo);
     })?;
     picture::see_through_corners(&mut icon, koi_brand::TILE_CORNER);
     save(&icon, "icon-1024.png")?;
@@ -60,7 +60,7 @@ pub(crate) fn package(logo: Logo, folder: &Path) -> Result<usize, String> {
         .map_err(|e| format!("icon.ico: {e}"))?;
 
     // The wordmark, on the night and on the day.
-    for (name, page, ink) in [("dark", NIGHT, Color32::WHITE), ("light", DAY, NIGHT)] {
+    for (name, page, ink) in [("dark", NIGHT, Color32::WHITE), ("light", DAY, DUSK)] {
         let word = draw(WORDMARK, page, move |ui, rect| {
             wordmark(ui, rect.shrink(16.0), ink, logo.glyph);
         })?;
