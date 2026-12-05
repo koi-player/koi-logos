@@ -55,7 +55,8 @@ renders every logo into `docs/v0.3.0/<logo>/`, copies them to
 `docs/<logo>/` as the latest, and rewrites `docs/logos.json`, which the
 landing page (`docs/index.html`) lists them from. Commit that, tag the
 commit `v0.3.0`, and push; Pages serves it from `main`. A version already
-in `docs/` is never rendered again.
+in `docs/` is never rendered again. Publishing is done by hand, because
+rendering needs a GPU; `AGENTS.md` says what automating it would take.
 
 ```text
 https://logos.koi-player.app/<logo>/<picture>          the latest

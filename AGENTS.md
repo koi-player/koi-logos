@@ -13,3 +13,18 @@ Koi's logos: `koi-brand` draws them, `koi-logos` renders their packages. Read th
 - **Comments say why, in their own words.** Never point at a plan, an issue or a doc that may move.
 - **Before a merge:** `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test` pass.
 - **Commit only when asked**, in Conventional Commits, as the repo's configured identity. Never a personal name, account, email or domain.
+
+## Publishing
+
+Publishing is done by hand, on a machine with a graphics driver:
+
+1. Change the logo, then `cargo run --release` and look at every picture in `dist/`.
+2. `cargo run --release -- --publish vX.Y.Z` (the next version; it refuses one already in `docs/`).
+3. Commit `docs/` and the code, signed; `git tag -s vX.Y.Z` on that commit; push `main` and the tag. Pages serves `docs/` from `main` within a minute or two.
+4. A program that ships the pictures (Koi's `crates/app/assets/brand`) copies `docs/vX.Y.Z/<logo>/` and moves its `koi-brand` pin to that commit.
+
+GitHub's own runners have no GPU, which is why there is no workflow. To automate it later, a workflow on a tag push would run `--publish` and commit `docs/`, and it needs:
+
+- **A runner that can draw the glass:** OpenGL 3.1 or newer and a display for winit (on a headless Linux box, Xvfb). A self-hosted runner on a machine with a GPU works; Mesa's software rendering (llvmpipe) under Xvfb might work on GitHub's own runners and is worth trying first, since it needs no machine of ours.
+- **Signed commits:** the runner's commit must show Verified, so either a signing key it holds (a deploy key used only for signing) or committing through GitHub's API, which GitHub signs itself.
+- **For a self-hosted runner on this public repo:** trigger only on tag pushes, set "require approval for all outside collaborators" for fork pull requests, and run the runner in a locked-down container with nothing else of ours in reach. A pull request from a fork can otherwise change a workflow to run its own code on our machine.
