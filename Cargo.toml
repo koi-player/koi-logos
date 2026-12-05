@@ -1,0 +1,39 @@
+# Koi's logos: `koi-brand` draws them (Koi draws them live with it too), and
+# `koi-logos` renders each logo's package of pictures from the real glass.
+
+[workspace]
+resolver = "3"
+members = ["crates/brand", "crates/logos"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+authors = ["Koi contributors"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/koi-player/koi-logos"
+
+[workspace.dependencies]
+# The glass the lens is made of. Pinned to a commit; its egui types are ours,
+# so this and egui move together.
+koi-glass = { git = "https://github.com/koi-player/koi-glass", rev = "bc987be8d1a6b3319e91ccf55b643e0f8a902d8b" }
+# No default fonts: the logos bring their own, and Koi builds egui without
+# them, which a feature here would undo.
+egui = { version = "0.37.0", default-features = false }
+# Headless frames, painted with koi-glass's offscreen renderer.
+egui_kittest = { version = "0.37.0", default-features = false, features = ["snapshot"] }
+# Scaling the renders down and writing them as PNG.
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"                # no C or OS boundary here; the glass has its own
+missing_debug_implementations = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+pedantic = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+todo = "warn"
+mod_module_files = "warn"             # `module.rs` + `module/`, never `mod.rs`

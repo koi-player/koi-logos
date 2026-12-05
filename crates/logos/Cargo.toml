@@ -1,0 +1,19 @@
+[package]
+name = "koi-logos"
+edition.workspace = true
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Renders each of Koi's logos into a package of pictures, from the real glass."
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+koi-brand = { path = "../brand" }
+koi-glass = { workspace = true, features = ["offscreen"] }
+egui.workspace = true
+egui_kittest.workspace = true
+image.workspace = true

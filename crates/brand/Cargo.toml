@@ -1,0 +1,15 @@
+[package]
+name = "koi-brand"
+edition.workspace = true
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Koi's logos, drawn with egui and Koi's glass: the one place they come from."
+
+[lints]
+workspace = true
+
+[dependencies]
+koi-glass.workspace = true
+egui.workspace = true

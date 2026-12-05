@@ -1,0 +1,2 @@
+# Names that are not code: typefaces and brands. `..` keeps clippy's own list.
+doc-valid-idents = ["Koi", "SemiBold", "OpenGL", ".."]
