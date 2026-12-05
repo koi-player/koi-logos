@@ -45,12 +45,16 @@ graphics driver.
 ## Releases
 
 A release is a tag `vX.Y.Z` with each package zipped as `<logo>.zip`.
-Programs and sites take their pictures from a release, so they all show the
-same logo:
+Publishing one unpacks every release's packages to
+[logos.koi-player.app](https://logos.koi-player.app) (GitHub Pages, the
+`Pages` workflow), so programs and sites link the pictures themselves:
 
 ```text
-https://github.com/koi-player/koi-logos/releases/download/vX.Y.Z/<logo>.zip
+https://logos.koi-player.app/<logo>/<picture>          the latest release
+https://logos.koi-player.app/vX.Y.Z/<logo>/<picture>   one release, for good
 ```
+
+The zips stay on the release, for a program that copies a whole package.
 
 ## Checks
 
