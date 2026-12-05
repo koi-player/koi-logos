@@ -44,17 +44,23 @@ graphics driver.
 
 ## Releases
 
-A release is a tag `vX.Y.Z` with each package zipped as `<logo>.zip`.
-Publishing one unpacks every release's packages to
-[logos.koi-player.app](https://logos.koi-player.app) (GitHub Pages, the
-`Pages` workflow), so programs and sites link the pictures themselves:
+The pictures are published in this repository, in `docs/`, which GitHub
+Pages serves as [logos.koi-player.app](https://logos.koi-player.app):
 
-```text
-https://logos.koi-player.app/<logo>/<picture>          the latest release
-https://logos.koi-player.app/vX.Y.Z/<logo>/<picture>   one release, for good
+```sh
+cargo run --release -- --publish v0.3.0
 ```
 
-The zips stay on the release, for a program that copies a whole package.
+renders every logo into `docs/v0.3.0/<logo>/`, copies them to
+`docs/<logo>/` as the latest, and rewrites `docs/logos.json`, which the
+landing page (`docs/index.html`) lists them from. Commit that, tag the
+commit `v0.3.0`, and push; Pages serves it from `main`. A version already
+in `docs/` is never rendered again.
+
+```text
+https://logos.koi-player.app/<logo>/<picture>          the latest
+https://logos.koi-player.app/vX.Y.Z/<logo>/<picture>   one version, for good
+```
 
 ## Checks
 
