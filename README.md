@@ -37,6 +37,8 @@ Each package holds:
 - With a word: `lockup-{dark,light}-{2560,1280}.png`.
 - For a server plugin: `catalog-1280x720.png` and `catalog-640x360.png`, the
   thumbnail Jellyfin's plugin catalogue shows.
+- For the brand's own logo: `brand-sheet-{dark,light}.png`, its colours,
+  anatomy, type and uses on one page.
 
 Every picture is drawn four times larger than it ships and scaled down, so
 edges and the glass stay smooth. Rendering needs OpenGL, so a machine with a

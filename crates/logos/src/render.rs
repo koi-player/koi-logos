@@ -11,7 +11,7 @@ use koi_brand::colour::{BEAM, DAY, DUSK, NIGHT};
 use koi_brand::{Logo, fonts, lockup, tile, wordmark};
 use koi_glass::offscreen::GlowRenderer;
 
-use crate::picture;
+use crate::{picture, sheet};
 
 /// Pixels a point: every picture is drawn this much larger than it ships.
 const SCALE: f32 = 4.0;
@@ -95,6 +95,13 @@ pub(crate) fn package(logo: Logo, folder: &Path) -> Result<usize, String> {
         save(&picture::scaled(&thumb, 1280, 720), "catalog-1280x720.png")?;
         save(&picture::scaled(&thumb, 640, 360), "catalog-640x360.png")?;
     }
+
+    // The brand sheet, on the night and on the day.
+    if logo.sheet {
+        let [dark, light] = sheet::sheets(logo, &icon)?;
+        save(&dark, "brand-sheet-dark.png")?;
+        save(&light, "brand-sheet-light.png")?;
+    }
     // And the `.ico`.
     Ok(made + 1)
 }
@@ -106,10 +113,20 @@ fn draw(
     page: Color32,
     paint: impl Fn(&egui::Ui, Rect) + 'static,
 ) -> Result<RgbaImage, String> {
+    draw_at(size, SCALE, page, paint)
+}
+
+/// [`draw`], at `scale` pixels a point.
+pub(crate) fn draw_at(
+    size: Vec2,
+    scale: f32,
+    page: Color32,
+    paint: impl Fn(&egui::Ui, Rect) + 'static,
+) -> Result<RgbaImage, String> {
     let mut frames = 0_u32;
     let mut harness = Harness::builder()
         .with_size(size)
-        .with_pixels_per_point(SCALE)
+        .with_pixels_per_point(scale)
         .renderer(GlowRenderer::new(page))
         .build_ui(move |ui| {
             frames += 1;
@@ -133,6 +150,15 @@ fn draw(
 fn logo_fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::empty();
     fonts::add(&mut fonts);
+    // The brand sheet's running text.
+    fonts.font_data.insert(
+        sheet::BODY.to_owned(),
+        std::sync::Arc::new(egui::FontData::from_static(sheet::INTER_REGULAR)),
+    );
+    fonts.families.insert(
+        FontFamily::Name(sheet::BODY.into()),
+        vec![sheet::BODY.to_owned()],
+    );
     for family in [FontFamily::Proportional, FontFamily::Monospace] {
         fonts.families.insert(family, vec![fonts::LABEL.to_owned()]);
     }

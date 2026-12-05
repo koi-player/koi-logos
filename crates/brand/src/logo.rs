@@ -25,6 +25,9 @@ pub struct Logo {
     /// Whether it has a wide thumbnail, as Jellyfin's plugin catalogue
     /// shows its plugins.
     pub catalog: bool,
+    /// Whether it has a brand sheet: the brand's own logo does, which the
+    /// sheet shows in the app it belongs to.
+    pub sheet: bool,
 }
 
 /// Koi, the app.
@@ -34,6 +37,7 @@ pub const KOI: Logo = Logo {
     glyph: Glyph::Play,
     word: None,
     catalog: false,
+    sheet: true,
 };
 
 /// Koi Enhanced, the server plugin that adds what Jellyfin doesn't offer.
@@ -43,6 +47,7 @@ pub const KOI_ENHANCED: Logo = Logo {
     glyph: Glyph::Plus,
     word: Some("ENHANCED"),
     catalog: true,
+    sheet: false,
 };
 
 /// Every logo, for a tool that makes them all.

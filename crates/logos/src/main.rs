@@ -15,6 +15,7 @@
 mod picture;
 mod publish;
 mod render;
+mod sheet;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

@@ -21,6 +21,9 @@ pub const TILE_CORNER: f32 = 0.22;
 const LETTERS: f32 = 0.62;
 const LENS: f32 = 1.0;
 const GAP: f32 = 0.12;
+/// How far before the I the beam's edges start to curve into it, as a part
+/// of the letters' height.
+const JOIN: f32 = 0.12;
 /// Where in the K the beam starts, as a part of its width: inside its open
 /// arms.
 const LAMP_IN_K: f32 = 0.42;
@@ -57,7 +60,7 @@ const WORD_INK: f32 = 0.78;
 /// would be wider than `rect`. It fades with `ui`'s opacity, its glass too.
 pub fn wordmark(ui: &egui::Ui, rect: Rect, ink: Color32, glyph: Glyph) {
     let parts = parts(ui, rect);
-    beam(ui, parts.apex(), parts.screen);
+    beam(ui, parts.apex(), parts.screen, parts.k.height() * JOIN);
     parts.letters(ui, ink, ink);
     lens(ui, parts.lens.center(), parts.lens.width(), Some(glyph));
 }
@@ -158,7 +161,7 @@ pub fn building(ui: &mut egui::Ui, rect: Rect, glyph: Glyph, progress: f32, with
             Pos2::new(rect.left(), rect.top()),
             Pos2::new(reach, rect.bottom()),
         ));
-        beam(&lit, apex, parts.screen);
+        beam(&lit, apex, parts.screen, parts.k.height() * JOIN);
     }
     let ink = |shown: f32| ghost.lerp_to_gamma(Color32::WHITE, shown);
     parts.letters(ui, ink(k), ink(i));
@@ -272,43 +275,40 @@ fn parts_of(parts: &Parts, dy: f32) -> Parts {
 }
 
 /// A projector's beam from `apex` onto `screen` (the I), its far end
-/// running in under the screen to its middle, its edges running on into
-/// the I's rounded ends so the two read as one shape.
-fn beam(ui: &egui::Ui, apex: Pos2, screen: Rect) {
+/// running in under the screen to its middle, and its two far corners
+/// curving in over `curve` (a length) so the beam's edges bend into the
+/// I's rounded ends and the two read as one shape.
+fn beam(ui: &egui::Ui, apex: Pos2, screen: Rect, curve: f32) {
     const ARC: u32 = 14;
     let (top, bottom) = (screen.top(), screen.bottom());
     let far_x = screen.center().x;
-    // The top and the bottom of the screen's middle: the I's own ends.
+    // Where the beam's edges reach the screen's face, and the top and the
+    // bottom of the screen's middle — the I's own ends.
+    let face_top = Pos2::new(screen.left(), top);
+    let face_bottom = Pos2::new(screen.left(), bottom);
     let end_top = Pos2::new(far_x, top);
     let end_bottom = Pos2::new(far_x, bottom);
     // The outline from the top edge round to the bottom one, apex apart.
-    // The I's ends are round, as wide as the letter. Each edge of the beam
-    // runs straight from the lamp until it touches the round end, then
-    // follows it to the end of the I's middle: the edge flows on into the
-    // letter with no corner. An edge aimed at the screen's square corner
-    // instead left a sliver of beam showing outside the round end.
-    let r = screen.width() * 0.5;
-    // The round end drawn a little inside the letter's: its ends are a
-    // touch squarer than a half circle, and its ink box is rounded out to
-    // whole pixels, so a beam drawn to the very tip shows past it.
-    let inset = screen.width() * TIP_INSET;
-    // `down` is which way the round end's centre lies from its tip.
-    let corner = |end: Pos2, down: f32| -> Vec<Pos2> {
-        let end = end + vec2(0.0, down * inset);
-        let centre = Pos2::new(far_x, end.y + down * r);
-        let touch = touching(apex, centre, r, down);
-        let from = (touch - centre).angle();
-        let to = (end - centre).angle();
-        let mut points = vec![touch];
-        points.extend((1..=ARC).map(|n| {
-            #[allow(clippy::cast_precision_loss, reason = "a few steps")]
-            let t = n as f32 / ARC as f32;
-            centre + Vec2::angled(from + (to - from) * t) * r
-        }));
-        points
+    // Each corner is a curve that leaves the beam's edge `curve` before the
+    // screen, bends through where the edge meets the screen's face, and
+    // arrives at the end of the I's middle running level — along the top
+    // of its rounded end, so the edge flows on into the letter. This curve
+    // is the logo's own; keep it exactly as it is.
+    let corner = |face: Pos2, end: Pos2| -> Vec<Pos2> {
+        let start = face + (apex - face).normalized() * curve;
+        (0..=ARC)
+            .map(|n| {
+                #[allow(clippy::cast_precision_loss, reason = "a few steps")]
+                let t = n as f32 / ARC as f32;
+                let a = start.to_vec2() * (1.0 - t) * (1.0 - t);
+                let b = face.to_vec2() * 2.0 * t * (1.0 - t);
+                let c = end.to_vec2() * t * t;
+                (a + b + c).to_pos2()
+            })
+            .collect()
     };
-    let mut outline = corner(end_top, 1.0);
-    outline.extend(corner(end_bottom, -1.0).into_iter().rev());
+    let mut outline = corner(face_top, end_top);
+    outline.extend(corner(face_bottom, end_bottom).into_iter().rev());
 
     // A fan from the apex, each point coloured by how far down the beam it
     // is and how far from the lamp.
@@ -344,25 +344,6 @@ fn beam(ui: &egui::Ui, apex: Pos2, screen: Rect) {
         );
     }
     ui.painter().add(Shape::mesh(mesh));
-}
-
-/// How far inside the I's ends the beam stops, as a part of the I's width.
-const TIP_INSET: f32 = 0.04;
-
-/// Where a line from `from` touches the circle round `centre`, `r` across
-/// half: on its top side if `down` is positive (the centre lies below the
-/// end it rounds), else on its bottom side.
-fn touching(from: Pos2, centre: Pos2, r: f32, down: f32) -> Pos2 {
-    let away = from - centre;
-    let turn = (r / away.length().max(r)).acos();
-    let a = away.angle();
-    let [one, other] = [a + turn, a - turn].map(|a| centre + Vec2::angled(a) * r);
-    // Screen y grows downwards: the top side has the smaller y.
-    if (one.y < other.y) == (down > 0.0) {
-        one
-    } else {
-        other
-    }
 }
 
 /// Adds to `mesh` a band `width` wide along the edge from one point (with
