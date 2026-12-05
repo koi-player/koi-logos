@@ -84,25 +84,39 @@ fn list(site: &Path, latest: &str, logos: &[Logo]) -> Result<String, String> {
     let _ = writeln!(json, "  \"versions\": [{}],", quoted.join(", "));
     json.push_str("  \"logos\": [\n");
     for (n, logo) in logos.iter().enumerate() {
-        let folder = site.join(logo.name);
-        let mut files: Vec<String> = std::fs::read_dir(&folder)
-            .map_err(|e| format!("{}: {e}", folder.display()))?
-            .filter_map(Result::ok)
-            .filter_map(|entry| entry.file_name().into_string().ok())
-            .collect();
-        files.sort();
-        let quoted: Vec<String> = files.iter().map(|f| format!("\"{f}\"")).collect();
+        let files = files_in(&site.join(logo.name))?;
+        // What each version holds, since a picture added later isn't in the
+        // versions before it.
+        let mut pinned = Vec::new();
+        for version in &versions {
+            let folder = site.join(version).join(logo.name);
+            if folder.is_dir() {
+                pinned.push(format!("\"{version}\": [{}]", files_in(&folder)?));
+            }
+        }
         let comma = if n + 1 < logos.len() { "," } else { "" };
         let _ = writeln!(
             json,
-            "    {{ \"name\": \"{}\", \"title\": \"{}\", \"files\": [{}] }}{comma}",
+            "    {{ \"name\": \"{}\", \"title\": \"{}\", \"files\": [{files}],\n      \"pinned\": {{ {} }} }}{comma}",
             logo.name,
             logo.title,
-            quoted.join(", ")
+            pinned.join(", ")
         );
     }
     json.push_str("  ]\n}\n");
     Ok(json)
+}
+
+/// The pictures in `folder`, sorted and quoted for JSON.
+fn files_in(folder: &Path) -> Result<String, String> {
+    let mut files: Vec<String> = std::fs::read_dir(folder)
+        .map_err(|e| format!("{}: {e}", folder.display()))?
+        .filter_map(Result::ok)
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect();
+    files.sort();
+    let quoted: Vec<String> = files.iter().map(|f| format!("\"{f}\"")).collect();
+    Ok(quoted.join(", "))
 }
 
 #[cfg(test)]
