@@ -21,4 +21,4 @@ pub mod logo;
 mod mark;
 
 pub use logo::{Glyph, Logo};
-pub use mark::{TILE_CORNER, building, lens_in, lockup, tile, wordmark};
+pub use mark::{Anatomy, TILE_CORNER, along, anatomy, building, lens_in, lockup, tile, wordmark};

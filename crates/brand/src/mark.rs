@@ -71,6 +71,29 @@ pub fn lens_in(ui: &egui::Ui, rect: Rect) -> Rect {
     parts(ui, rect).lens
 }
 
+/// Where the wordmark drawn in a rectangle has each of its three parts: for
+/// pointing at them, or keeping room around them.
+#[derive(Clone, Copy, Debug)]
+pub struct Anatomy {
+    /// The K's ink: the projector.
+    pub k: Rect,
+    /// The O: the lens.
+    pub lens: Rect,
+    /// The I's ink: the screen.
+    pub screen: Rect,
+}
+
+/// The parts of the wordmark drawn in `rect`.
+#[must_use]
+pub fn anatomy(ui: &egui::Ui, rect: Rect) -> Anatomy {
+    let parts = parts(ui, rect);
+    Anatomy {
+        k: parts.k,
+        lens: parts.lens,
+        screen: parts.screen,
+    }
+}
+
 /// The logo as a square app icon: the wordmark on the night's tile, as
 /// wide as fits. A picture made of it gets see-through corners outside
 /// [`TILE_CORNER`].
@@ -337,8 +360,10 @@ fn fringe(mesh: &mut Mesh, [(a, ca), (b, cb)]: [(Pos2, Color32); 2], inside: Pos
     mesh.add_triangle(base + 1, base + 2, base + 3);
 }
 
-/// The beam's colour `t` of the way down its far edge.
-fn along(t: f32) -> Color32 {
+/// The beam's colour `t` (`0.0..=1.0`) of the way down its far edge: amber
+/// to magenta to indigo, mixed in gamma space.
+#[must_use]
+pub fn along(t: f32) -> Color32 {
     let (a, b, k) = if t < 0.5 {
         (BEAM[0], BEAM[1], t * 2.0)
     } else {
