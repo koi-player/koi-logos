@@ -35,7 +35,9 @@ jobs:
           for v in $versions; do
             gh release download "$v" -D "releases/$v" -p manifest.json -p '*.zip'
             for zip in "releases/$v"/*.zip; do
-              unzip -q "$zip" -d "_site/$v/$(basename "$zip" .zip)"
+              folder="_site/$v/$(basename "$zip" .zip)"
+              mkdir -p "$folder"
+              unzip -q "$zip" -d "$folder"
             done
           done
           for logo in $(jq -r '.logos[].name' "releases/$latest/manifest.json"); do
