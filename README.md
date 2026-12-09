@@ -10,6 +10,9 @@ vector file cannot hold, so every picture is rendered from code.
   itself for a splash. Koi draws its logo live with it, and the pictures here
   are rendered from the same code.
 - The `koi-logos` program renders each logo's package of pictures.
+- The `koi-brand-icons` crate holds Koi's app icon as pictures
+  (`icon.ico`, `icon-256.png`), for a build that puts it in an executable,
+  where nothing can draw yet.
 
 ## The logos
 
@@ -28,6 +31,7 @@ cargo run --release -- koi-enhanced     # one
 cargo run --release -- koi --out pics   # somewhere else
 ```
 
+Beside the packages, `manifest.json` lists each logo's title and pictures.
 Each package holds:
 
 - `icon-1024.png` and `icon-512.png` down to `icon-16.png`: the app tile, its
@@ -41,24 +45,19 @@ Each package holds:
   anatomy, type and uses on one page.
 
 Every picture is drawn four times larger than it ships and scaled down, so
-edges and the glass stay smooth. Rendering needs OpenGL, so a machine with a
-graphics driver.
+edges and the glass stay smooth. Rendering needs OpenGL: a graphics driver,
+or Mesa's software one.
 
 ## Releases
 
-The pictures are published in this repository, in `docs/`, which GitHub
-Pages serves as [logos.koi-player.app](https://logos.koi-player.app):
-
-```sh
-cargo run --release -- --publish v0.3.0
-```
-
-renders every logo into `docs/v0.3.0/<logo>/`, copies them to
-`docs/<logo>/` as the latest, and rewrites `docs/logos.json`, which the
-landing page (`docs/index.html`) lists them from. Commit that, tag the
-commit `v0.3.0`, and push; Pages serves it from `main`. A version already
-in `docs/` is never rendered again. Publishing is done by hand, because
-rendering needs a GPU; `AGENTS.md` says what automating it would take.
+CI renders every release; no picture is kept in git. A signed tag `vX.Y.Z`
+on `main` starts it: GitHub's Windows runner renders every logo with Mesa's
+software OpenGL (pinned, so every run gives the same bytes) and publishes
+them as the tag's [GitHub Release](https://github.com/koi-player/koi-logos/releases):
+each picture as `<logo>-<picture>`, a `<logo>.zip` per package, and
+`manifest.json`. The site, [logos.koi-player.app](https://logos.koi-player.app),
+is then built from every release: the page in `site/` and each version's
+packages.
 
 ```text
 https://logos.koi-player.app/<logo>/<picture>          the latest
@@ -72,6 +71,10 @@ cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test
 ```
+
+CI runs them on every push, renders every logo, and fails if the icons in
+`koi-brand-icons` aren't what the commit draws; it then hands over the right
+ones as the run's `icons` artifact.
 
 ## Licence
 

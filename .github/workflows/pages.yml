@@ -1,0 +1,74 @@
+# logos.koi-player.app, built from the releases: the page in `site/`, each
+# release's packages at `vX.Y.Z/<logo>/` for good, the newest also at
+# `<logo>/`, and `logos.json`, which the page lists them from. No picture is
+# kept in git.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gather every release
+        run: |
+          mkdir -p _site releases
+          cp -r site/. _site/
+          versions=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -rV)
+          latest=$(echo "$versions" | head -n 1)
+          for v in $versions; do
+            gh release download "$v" -D "releases/$v" -p manifest.json -p '*.zip'
+            for zip in "releases/$v"/*.zip; do
+              unzip -q "$zip" -d "_site/$v/$(basename "$zip" .zip)"
+            done
+          done
+          for logo in $(jq -r '.logos[].name' "releases/$latest/manifest.json"); do
+            cp -r "_site/$latest/$logo" "_site/$logo"
+          done
+          # Every version's manifest, keyed by version.
+          manifests=$(for v in $versions; do
+            jq --arg v "$v" '{($v): .}' "releases/$v/manifest.json"
+          done | jq -s add)
+          jq -n --arg latest "$latest" \
+            --argjson versions "$(echo "$versions" | jq -R . | jq -s .)" \
+            --argjson m "$manifests" '
+            { latest: $latest,
+              versions: $versions,
+              logos: [ $m[$latest].logos[] as $l | {
+                name: $l.name, title: $l.title, files: $l.files,
+                pinned: ([ $versions[] as $v
+                  | $m[$v].logos[] | select(.name == $l.name)
+                  | {($v): .files} ] | add) } ] }' > _site/logos.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

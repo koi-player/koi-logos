@@ -1,0 +1,54 @@
+# A signed tag `vX.Y.Z` on main is a release: CI renders every logo and
+# publishes them as the tag's GitHub Release (each picture, a zip per logo
+# and `manifest.json`), then rebuilds the site, which is made from the
+# releases.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    uses: ./.github/workflows/render.yml
+
+  publish:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: pictures
+          path: pictures
+
+      # Release files have no folders, so each picture is named after its
+      # logo; the zips keep the package's own names, for the site.
+      - name: Gather the release's files
+        run: |
+          mkdir release
+          cp pictures/manifest.json release/
+          for logo in $(jq -r '.logos[].name' pictures/manifest.json); do
+            (cd "pictures/$logo" && zip -q -r "../../release/$logo.zip" .)
+            for f in "pictures/$logo"/*; do
+              cp "$f" "release/$logo-$(basename "$f")"
+            done
+          done
+
+      - name: Publish the release
+        run: gh release create "$TAG" release/* --verify-tag --notes-from-tag --title "Logos $TAG"
+
+      # A release made with this job's token starts no workflow by itself,
+      # so the site is asked to rebuild.
+      - name: Rebuild the site
+        run: gh workflow run pages.yml --ref main

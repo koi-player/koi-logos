@@ -1,0 +1,13 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    uses: ./.github/workflows/render.yml

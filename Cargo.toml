@@ -3,7 +3,7 @@
 
 [workspace]
 resolver = "3"
-members = ["crates/brand", "crates/logos"]
+members = ["crates/brand", "crates/icons", "crates/logos"]
 
 [workspace.package]
 edition = "2024"

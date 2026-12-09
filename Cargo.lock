@@ -891,6 +891,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "koi-brand-icons"
+version = "0.1.0"
+
+[[package]]
 name = "koi-glass"
 version = "0.1.0"
 source = "git+https://github.com/koi-player/koi-glass?rev=8d7e0021fddc9b6f205c16d2c2a8b34172cce54c#8d7e0021fddc9b6f205c16d2c2a8b34172cce54c"

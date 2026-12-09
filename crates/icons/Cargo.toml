@@ -1,0 +1,15 @@
+[package]
+name = "koi-brand-icons"
+edition.workspace = true
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Koi's app icon as pictures, for a build that can't draw it: the program's own icon and its window's."
+
+[lints]
+workspace = true
+
+# No dependencies, on purpose: a program's build script uses this crate to
+# put the icon in its executable, and a build dependency is compiled again
+# for the build script, so anything here would be compiled twice.

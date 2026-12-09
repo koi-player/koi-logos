@@ -1,0 +1,75 @@
+# Renders every logo on GitHub's own runner, with Mesa's software OpenGL
+# (llvmpipe), since the runners have no GPU. Mesa is pinned: the same
+# version gives the same bytes on every run, which is what lets CI be the
+# one place pictures are made; a new version may round differently, so
+# moving it is a new release's worth of pictures.
+#
+# Also the checks, and the guard on `koi-brand-icons`: its pictures must be
+# what this commit draws.
+name: Render
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checks
+        shell: bash
+        run: |
+          cargo fmt --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test
+
+      - name: Install Mesa (software OpenGL)
+        uses: ssciwr/setup-mesa-dist-win@v2
+        with:
+          version: "26.3.1"
+
+      - name: Render every logo
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: cargo run --release -- --out pictures
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: pictures/
+
+      - name: The app icons in koi-brand-icons are this drawing's
+        id: icons
+        shell: bash
+        run: |
+          stale=0
+          for f in icon.ico icon-256.png; do
+            if ! cmp -s "pictures/koi/$f" "crates/icons/koi/$f"; then
+              echo "::error file=crates/icons/koi/$f::$f is not what this commit draws"
+              stale=1
+            fi
+          done
+          if [ "$stale" = 1 ]; then
+            mkdir icons && cp pictures/koi/icon.ico pictures/koi/icon-256.png icons/
+            echo "stale=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Hand over the right icons
+        if: steps.icons.outputs.stale == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: icons
+          path: icons/
+
+      - name: Fail on stale icons
+        if: steps.icons.outputs.stale == '1'
+        shell: bash
+        run: |
+          echo "The logo changed, so its app icons must too. Take this run's:"
+          echo "  gh run download ${{ github.run_id }} -n icons -D crates/icons/koi"
+          echo "and commit them."
+          exit 1
