@@ -235,7 +235,9 @@
     }
   }
 
-  fetch("logos.json")
+  // Asked fresh each visit: Pages lets a browser keep it ten minutes, so a
+  // new release would otherwise be missing from the list for that long.
+  fetch("logos.json", { cache: "no-cache" })
     .then((response) => response.json())
     .then((list) => {
       const select = document.getElementById("version");
